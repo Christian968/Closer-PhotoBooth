@@ -154,11 +154,8 @@
 
   const setupSel = { layout: "strip", colors: {} };
 
-  $("open").addEventListener("click", async () => {
-    const err = $("setup-error");
-    err.hidden = true;
-    state.mode = getRadio("mode");
-    state.cfg = {
+  function readCfg() {
+    return {
       theme: getRadio("theme"),
       design: getRadio("design"),
       filter: $("filter").value,
@@ -171,6 +168,13 @@
       layout: setupSel.layout,
       colors: { ...setupSel.colors },
     };
+  }
+
+  $("open").addEventListener("click", async () => {
+    const err = $("setup-error");
+    err.hidden = true;
+    state.mode = getRadio("mode");
+    state.cfg = readCfg();
     try {
       await startCamera();
     } catch (e) {
@@ -267,6 +271,7 @@
     const rt = state.retake;
     $("shoot").textContent = rt == null ? "Take photos" : `Retake photo ${rt + 1}`;
     $("retake-cancel").hidden = rt == null;
+    $("customize").hidden = rt != null; // options only apply to a full round
     $("leave").hidden = rt != null;
     if (rt != null) {
       $("shoot").disabled = false;
@@ -452,6 +457,7 @@
   $("shoot").addEventListener("click", () => {
     if (state.running) return;
     if (state.retake != null) { runRetake(state.retake); return; }
+    state.cfg = readCfg();
     const run = { ...state.cfg };
     if (state.mode === "live") state.conn.send({ t: "start", run });
     runSequence(run);
@@ -1015,7 +1021,6 @@
     requestAnimationFrame(() => {
       previewQueued = false;
       if ($("customize").open) renderPreview($("preview-canvas"));
-      if ($("preview-box").open) renderPreview($("preview-canvas-2"));
     });
   }
 
@@ -1037,9 +1042,12 @@
   $("s-reset").addEventListener("click", () => { setupSel.colors = {}; syncSetupColors(); schedulePreview(); });
   picker.addEventListener("change", () => { setupSel.colors = {}; syncSetupColors(); schedulePreview(); });
   document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", schedulePreview));
-  ["customize", "preview-box"].forEach((id) => $(id).addEventListener("toggle", schedulePreview));
+  $("customize").addEventListener("toggle", schedulePreview);
   $("customize").addEventListener("input", schedulePreview);
-  $("customize").addEventListener("change", schedulePreview);
+  $("customize").addEventListener("change", () => {
+    schedulePreview();
+    if (!$("booth").hidden && state.cfg && !state.running) { state.cfg = readCfg(); applyPreviewFilter(); }
+  });
   syncSetupColors(); syncSetupLayout();
 
   // ---------- saved gallery (IndexedDB, this device only) ----------

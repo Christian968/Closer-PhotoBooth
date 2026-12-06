@@ -246,10 +246,6 @@ summary { padding: .55rem 0; }
 /* ---------- live preview, left-aligned control rows ---------- */
 .preview-wrap { position: sticky; top: .5rem; z-index: 2; background: var(--bg); padding: .5rem 0 .75rem; text-align: center; }
 .preview-wrap canvas { max-height: 34vh; max-width: 100%; width: auto; height: auto; border: 1px solid var(--border); background: var(--bg); }
-.preview-box { margin-top: 1rem; text-align: center; }
-.preview-box summary { display: inline-block; }
-.preview-box .preview-wrap { position: static; }
-.preview-box .preview-wrap canvas { max-height: 46vh; }
 .segs.left, .colors.left { justify-content: flex-start; }
 /* keep focused controls clear of the sticky preview (keyboard users) */
 html { scroll-padding-top: calc(34vh + 2rem); }
@@ -274,3 +270,7 @@ html { scroll-padding-top: calc(34vh + 2rem); }
 @media (prefers-reduced-motion: reduce) { .welcome-strip i { animation: none; opacity: .25; } .welcome { transition: none; } }
 
 #back { background: none; border: 0; font: inherit; cursor: pointer; text-align: left; padding: .6rem 0; }
+
+#booth .customize { margin-top: 1.25rem; }
+#booth .preview-wrap { position: static; }
+.customize[hidden] { display: none; }
