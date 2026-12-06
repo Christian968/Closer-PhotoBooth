@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Closer Booth: photo strips together, wherever you are</title>
+  <meta name="description" content="Closer Booth by Christian Meriel: an online photo booth. Take photo strips together or solo.">
+  <meta name="author" content="Christian Meriel">
+  <meta property="og:title" content="Closer Booth">
+  <meta property="og:description" content="Same frame, wherever you are. Take a photo strip together online, or solo. Your photos never leave your device. Made by Christian Meriel.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="booth.css">
+</head>
+<body data-booth-theme="minimal">
+  <div id="welcome" class="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="welcome-t">
+    <div class="welcome-card">
+      <div class="welcome-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <h1 id="welcome-t">Closer Booth</h1>
+      <p>Same frame, wherever you are.<br>Photo strips together or solo. Nothing is uploaded.</p>
+      <button id="welcome-go" class="btn primary big">Enter the booth</button>
+    </div>
+  </div>
+  <header class="bar">
+    <a href="https://christian968.github.io/PersonalWebsite/" class="back">&larr; Portfolio</a>
+    <h1 class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="8" y="6" width="22" height="52" rx="5"/><rect x="34" y="6" width="22" height="52" rx="5"/></g>
+        <g fill="currentColor"><rect x="13" y="11" width="12" height="10" rx="2"/><rect x="13" y="25" width="12" height="10" rx="2"/><rect x="13" y="39" width="12" height="10" rx="2"/><rect x="39" y="11" width="12" height="10" rx="2"/><rect x="39" y="25" width="12" height="10" rx="2"/><rect x="39" y="39" width="12" height="10" rx="2"/></g>
+      </svg>Closer Booth</h1>
+    <span class="spacer"></span>
+  </header>
+
+  <main>
+    <!-- STEP 1: choices -->
+    <section id="setup" class="panel">
+      <div class="pills" role="radiogroup" aria-label="Mode">
+        <label class="pill"><input type="radio" name="mode" value="live" checked><span>Live together</span></label>
+        <label class="pill"><input type="radio" name="mode" value="solo"><span>Solo</span></label>
+      </div>
+      <p class="note">Live: you both open the booth and shoot at the same time. Solo: just you.</p>
+
+      <div class="actions left">
+        <button id="open" class="btn primary big">Start</button>
+        <button id="open-gallery" class="btn">My gallery <span id="gallery-count"></span></button>
+      </div>
+      <p id="setup-error" class="error" role="alert" hidden></p>
+
+      <details id="customize" class="customize">
+        <summary>Customize</summary>
+
+        <div class="preview-wrap" aria-live="polite">
+          <canvas id="preview-canvas" aria-label="Preview of your photo strip"></canvas>
+        </div>
+
+        <h2>Page look</h2>
+        <div class="pills" role="radiogroup" aria-label="Page look">
+          <label class="pill theme-retro"><input type="radio" name="theme" value="retro"><span>Retro</span></label>
+          <label class="pill theme-pastel"><input type="radio" name="theme" value="pastel"><span>Pastel</span></label>
+          <label class="pill theme-minimal"><input type="radio" name="theme" value="minimal" checked><span>Minimal</span></label>
+        </div>
+
+        <h2>Strip design</h2>
+        <div id="design-picker" class="thumbs" role="radiogroup" aria-label="Strip design"></div>
+
+        <h2>Layout</h2>
+        <div id="s-layout" class="segs left" role="group" aria-label="Layout"></div>
+
+        <h2>Colors</h2>
+        <div class="colors left">
+          <label>Background <input type="color" id="s-bg" value="#ffffff"></label>
+          <label>Frame <input type="color" id="s-border" value="#000000"></label>
+          <label>Text <input type="color" id="s-ink" value="#000000"></label>
+          <button id="s-reset" class="btn small" type="button">Reset</button>
+        </div>
+
+        <h2>Details</h2>
+        <div class="fields">
+          <label>Filter
+            <select id="filter">
+              <option value="none">None</option>
+              <option value="bw">Black &amp; white</option>
+              <option value="warm">Warm</option>
+              <option value="vintage">Vintage</option>
+            </select>
+          </label>
+          <label>Photos
+            <select id="shots">
+              <option>3</option><option selected>4</option>
+            </select>
+          </label>
+          <label>Timer
+            <select id="timer">
+              <option value="3" selected>3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option>
+            </select>
+          </label>
+          <label class="wide">Caption
+            <input id="caption" type="text" maxlength="40" value="Closer Booth" placeholder="Caption (optional)">
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="opt-date" checked> Date on the strip</label>
+        <label class="check"><input type="checkbox" id="opt-decor"> Decorations <small>(hearts, flowers, sparkles, stars, film holes)</small></label>
+        <label class="check"><input type="checkbox" id="opt-label" checked> Booth label on Retro and Film strips</label>
+        <label class="check"><input type="checkbox" id="record" checked> Record a video of the session
+          <small>Saved on this device only. In live mode it includes the other person's video as seen on your screen.</small></label>
+      </details>
+
+      <p class="note privacy"><b>Private by design.</b> Photos and videos are made in your browser and never uploaded.
+        In live mode your video goes straight to the other person. Saved strips stay on this device.</p>
+      <details class="howto">
+        <summary>How does it work?</summary>
+        <ol>
+          <li>Choose <b>Live together</b> and press <b>Start</b>.</li>
+          <li>One person taps <b>Create room</b> and sends the code or link with <b>Share invite</b>.</li>
+          <li>The other opens the link (or types the code) and taps <b>Join</b>.</li>
+          <li>Either of you presses <b>Take photos</b>. You both get the same strip.</li>
+        </ol>
+        <p>Allow camera access when asked. Using <b>Solo</b>? Just press Start.</p>
+      </details>
+    </section>
+
+    <!-- STEP 2 (live only): connect -->
+    <section id="connect" class="panel" hidden>
+      <h2>Connect with a friend</h2>
+      <div class="connect-grid">
+        <div>
+          <h3>Create a room</h3>
+          <button id="create" class="btn primary">Create room</button>
+          <p id="room-info" hidden>
+            Room code: <strong id="room-code"></strong><br>
+            <button id="share" class="btn small primary">Share invite</button>
+            <button id="copy" class="btn small">Copy link</button>
+          </p>
+        </div>
+        <div>
+          <h3>Join a room</h3>
+          <div class="join">
+            <input id="join-code" type="text" maxlength="8" placeholder="Code" autocapitalize="characters" aria-label="Room code">
+            <button id="join" class="btn">Join</button>
+          </div>
+        </div>
+      </div>
+      <p id="connect-status" class="status" aria-live="polite"></p>
+    </section>
+
+    <!-- STEP 3: booth -->
+    <section id="booth" class="panel" hidden>
+      <div class="videos" id="videos">
+        <div class="vbox">
+          <video id="local" autoplay playsinline muted></video>
+          <span class="tag">You</span>
+          <span id="rec" class="rec" role="img" aria-label="Recording" hidden></span>
+          <div id="countdown" class="countdown" aria-live="assertive"></div>
+          <div id="flash" class="flash"></div>
+        </div>
+        <div class="vbox" id="remote-box" hidden>
+          <video id="remote" autoplay playsinline></video>
+          <span class="tag">Friend</span>
+        </div>
+      </div>
+      <p id="booth-status" class="status" aria-live="polite"></p>
+      <details id="preview-box" class="preview-box">
+        <summary>Preview your strip</summary>
+        <div class="preview-wrap"><canvas id="preview-canvas-2" aria-label="Preview of your photo strip"></canvas></div>
+      </details>
+      <div class="actions">
+        <button id="shoot" class="btn primary big">Take photos</button>
+        <button id="switch-cam" class="btn" hidden>Switch camera</button>
+        <button id="leave" class="btn">Leave booth</button>
+        <button id="retake-cancel" class="btn" hidden>Cancel</button>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section id="gallery" class="panel" hidden>
+      <h2>My gallery</h2>
+      <p class="hint left">Saved on this device only. Clearing your browser data removes them, so download the ones you love.</p>
+      <div id="gallery-grid" class="gallery-grid"></div>
+      <p id="gallery-empty" class="status" hidden>No strips yet. Take some photos and press "Save to gallery".</p>
+      <div class="actions"><button id="gallery-back" class="btn">Back</button></div>
+    </section>
+
+    <!-- LIGHTBOX -->
+    <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Saved strip">
+      <img id="lightbox-img" alt="Saved photo strip">
+      <div class="actions">
+        <a id="lightbox-dl" class="btn primary" download="closer-booth-strip.png">Download</a>
+        <button id="lightbox-edit" class="btn" hidden>Edit</button>
+        <button id="lightbox-del" class="btn">Delete</button>
+        <button id="lightbox-close" class="btn">Close</button>
+      </div>
+    </div>
+
+    <!-- SAVE GATE (joke) -->
+    <div id="gate" class="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gate-q">
+      <div class="gate-card">
+        <div id="gate-ask">
+          <h2 id="gate-q">Pogi ba si Christian?</h2>
+          <div class="actions">
+            <button id="gate-yes" class="btn primary">Yes</button>
+            <button id="gate-no" class="btn">No</button>
+          </div>
+        </div>
+        <div id="gate-pay" hidden>
+          <h2>Aww. A small tip to cheer him up?</h2>
+          <p class="note">Totally optional, it's just a joke.</p>
+          <div id="gate-qr" hidden>
+            <div id="gate-tabs" class="tip-tabs" role="tablist"></div>
+            <img id="gate-img" alt="Payment QR code" width="240">
+          </div>
+          <div class="actions">
+            <button id="gate-anyway" class="btn primary">Save anyway</button>
+            <button id="gate-cancel" class="btn">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <section id="result" class="panel" hidden>
+      <div id="strip-wrap"></div>
+      <div class="actions">
+        <button id="save" class="btn primary">Save to gallery</button>
+        <button id="download" class="btn">Download</button>
+        <button id="again" class="btn">Take another</button>
+        <button id="to-gallery" class="btn">Gallery</button>
+      </div>
+      <div id="retake-box" hidden>
+        <p class="note center">Retake a photo</p>
+        <div id="retake-switch" class="segs" role="group" aria-label="Retake a photo"></div>
+      </div>
+      <p class="note center">Design</p>
+      <div id="design-switch" class="thumbs center"></div>
+      <p class="note center">Layout</p>
+      <div id="layout-switch" class="segs" role="group" aria-label="Layout"></div>
+      <div id="hero-switch" class="segs" role="group" aria-label="Which photo" hidden></div>
+      <p class="note center">Colors</p>
+      <div class="colors">
+        <label>Background <input type="color" id="c-bg" value="#ffffff"></label>
+        <label>Frame <input type="color" id="c-border" value="#000000"></label>
+        <label>Text <input type="color" id="c-ink" value="#000000"></label>
+        <button id="c-reset" class="btn small" type="button">Reset</button>
+      </div>
+      <details id="video-box" class="video-box" hidden>
+        <summary>Session video</summary>
+        <video id="session-video" controls playsinline></video>
+        <div class="actions"><a id="video-dl" class="btn">Download video</a></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="credit">
+    <p>Same frame, wherever you are &middot; Made by <a href="https://christian968.github.io/PersonalWebsite/">Christian Meriel</a></p>
+    <details id="tip" class="tip" hidden>
+      <summary>Tip jar</summary>
+      <p id="tip-text"></p>
+      <div id="tip-tabs" class="tip-tabs" role="tablist"></div>
+      <img id="tip-img" alt="Payment QR code" width="260">
+    </details>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="booth.js"></script>
+</body>
+</html>
