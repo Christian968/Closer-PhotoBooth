@@ -223,8 +223,11 @@
     refreshCameras();
   }
 
+  // photos are 640x480, so live calls send a small, lighter picture; solo can use a bit more
   const videoConstraints = (deviceId) => ({
-    width: { ideal: 1280 }, height: { ideal: 960 },
+    ...(state.mode === "live"
+      ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
+      : { width: { ideal: 960 }, height: { ideal: 720 } }),
     ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }),
   });
 
@@ -400,7 +403,23 @@
 
   function setupCall(call) {
     state.call = call;
-    call.on("stream", (rs) => { $("remote").srcObject = rs; });
+    call.on("stream", (rs) => { $("remote").srcObject = rs; capBitrate(call); });
+    capBitrate(call);
+  }
+
+  // keep the call light: a lower bitrate stays smooth on slow or relayed connections
+  function capBitrate(call) {
+    try {
+      const pc = call.peerConnection;
+      if (!pc) return;
+      pc.getSenders().filter((s) => s.track && s.track.kind === "video").forEach((s) => {
+        const p = s.getParameters();
+        if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = 700000;
+        p.degradationPreference = "maintain-framerate";
+        s.setParameters(p).catch(() => {});
+      });
+    } catch {}
   }
 
   function closePeer() {
@@ -447,10 +466,10 @@
       if (live) coverDraw(ctx, $("remote"), mineLeft ? CELL_W : 0, CELL_W, false);
     };
     draw();
-    rec.timer = setInterval(draw, 40);
-    const stream = cv.captureStream(25);
+    rec.timer = setInterval(draw, live ? 66 : 40); // lighter recording during a live call
+    const stream = cv.captureStream(live ? 15 : 25);
     rec.mime = mime; rec.chunks = [];
-    try { rec.mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3_000_000 }); }
+    try { rec.mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: live ? 1_800_000 : 3_000_000 }); }
     catch { clearInterval(rec.timer); return false; }
     rec.mr.ondataavailable = (e) => { if (e.data.size) rec.chunks.push(e.data); };
     rec.mr.start(500);
