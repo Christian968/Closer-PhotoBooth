@@ -65,12 +65,14 @@
   const show = (...ids) => {
     ["setup", "connect", "booth", "result", "gallery"].forEach((id) => { $(id).hidden = !ids.includes(id); });
     const next = ids[0];
+    $("back").style.visibility = next === "setup" ? "hidden" : "visible";
     if (next === curScreen && history.state && history.state.s) return;
     curScreen = next;
     try { (popping || !history.state ? history.replaceState : history.pushState).call(history, { s: next }, ""); } catch {}
     window.scrollTo(0, 0);
   };
   try { history.replaceState({ s: "setup" }, ""); } catch {}
+  $("back").addEventListener("click", () => history.back());
   window.addEventListener("popstate", () => {
     const keep = () => { try { history.pushState({ s: curScreen }, ""); } catch {} };
     const lb = $("lightbox"), gate = $("gate");
