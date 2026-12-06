@@ -671,7 +671,9 @@
     // a tile is one shot: your photo, or yours and your friend's side by side (stacked in the Row layout)
     const cols = imgs.right ? 2 : 1, IG = 14;
     const stack = layout === "row" && cols === 2;
-    const tw = stack ? CELL_W : cols * CELL_W + (cols - 1) * IG;
+    // two people in one tile: each photo is a centered crop, so the tile keeps the same shape as a solo one
+    const cw = cols === 2 && !stack ? Math.floor((CELL_W - IG) / 2) : CELL_W;
+    const tw = stack ? CELL_W : cols * cw + (cols - 1) * IG;
     const th = stack ? 2 * CELL_H + IG : CELL_H;
     const idx = layout === "single"
       ? [Math.min(Math.max(opts.hero == null ? 0 : opts.hero, 0), shots - 1)]
@@ -809,24 +811,28 @@
         ctx.translate(x + tw / 2, y + th / 2); ctx.rotate(a); ctx.translate(-(x + tw / 2), -(y + th / 2));
       }
       sets.forEach((set, c) => {
-        const px = stack ? x : x + c * (CELL_W + IG), py = stack ? y + c * (CELL_H + IG) : y;
+        const px = stack ? x : x + c * (cw + IG), py = stack ? y + c * (CELL_H + IG) : y;
         if (D.shadow) {
           ctx.save(); ctx.shadowColor = "#0004"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
-          ctx.fillStyle = D.border; ctx.fillRect(px - 14, py - 14, CELL_W + 28, CELL_H + 28); ctx.restore();
+          ctx.fillStyle = D.border; ctx.fillRect(px - 14, py - 14, cw + 28, CELL_H + 28); ctx.restore();
         }
-        if (D.hardShadow) { ctx.fillStyle = D.hardShadow; ctx.fillRect(px + 12, py + 12, CELL_W, CELL_H); }
+        if (D.hardShadow) { ctx.fillStyle = D.hardShadow; ctx.fillRect(px + 12, py + 12, cw, CELL_H); }
         ctx.save();
-        roundRect(ctx, px, py, CELL_W, CELL_H, D.radius); ctx.clip();
+        roundRect(ctx, px, py, cw, CELL_H, D.radius); ctx.clip();
         const im = set[idx[k]];
-        if (im) ctx.drawImage(im, px, py, CELL_W, CELL_H);
-        else { ctx.fillStyle = "#b9b9b9"; ctx.fillRect(px, py, CELL_W, CELL_H); }
-        if (D.scan) { ctx.fillStyle = "rgba(0,0,0,.18)"; for (let sy2 = 0; sy2 < CELL_H; sy2 += 4) ctx.fillRect(px, py + sy2, CELL_W, 1.6); }
+        if (im) {
+          // crop to the cell's shape (centered), so two people share one tile without squashing anyone
+          const iw = im.width, ih = im.height, s = Math.max(cw / iw, CELL_H / ih), sw = cw / s, sh = CELL_H / s;
+          ctx.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, px, py, cw, CELL_H);
+        }
+        else { ctx.fillStyle = "#b9b9b9"; ctx.fillRect(px, py, cw, CELL_H); }
+        if (D.scan) { ctx.fillStyle = "rgba(0,0,0,.18)"; for (let sy2 = 0; sy2 < CELL_H; sy2 += 4) ctx.fillRect(px, py + sy2, cw, 1.6); }
         ctx.restore();
         if (D.bw) {
           ctx.save(); ctx.lineWidth = D.bw; ctx.strokeStyle = D.border;
           if (D.glow) { ctx.shadowColor = D.border; ctx.shadowBlur = 26; }
-          roundRect(ctx, px, py, CELL_W, CELL_H, D.radius); ctx.stroke();
-          if (D.double) { ctx.lineWidth = 2; roundRect(ctx, px + 14, py + 14, CELL_W - 28, CELL_H - 28, 0); ctx.stroke(); }
+          roundRect(ctx, px, py, cw, CELL_H, D.radius); ctx.stroke();
+          if (D.double) { ctx.lineWidth = 2; roundRect(ctx, px + 14, py + 14, cw - 28, CELL_H - 28, 0); ctx.stroke(); }
           ctx.restore();
         }
       });
