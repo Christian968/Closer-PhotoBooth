@@ -60,9 +60,36 @@
     role: null, running: false, run: null, mine: [], theirs: [], finished: false, canvas: null,
   };
 
+  // screens are history entries, so the browser/phone Back button steps back through them
+  let curScreen = "setup", popping = false;
   const show = (...ids) => {
     ["setup", "connect", "booth", "result", "gallery"].forEach((id) => { $(id).hidden = !ids.includes(id); });
+    const next = ids[0];
+    if (next === curScreen && history.state && history.state.s) return;
+    curScreen = next;
+    try { (popping || !history.state ? history.replaceState : history.pushState).call(history, { s: next }, ""); } catch {}
+    window.scrollTo(0, 0);
   };
+  try { history.replaceState({ s: "setup" }, ""); } catch {}
+  window.addEventListener("popstate", () => {
+    const keep = () => { try { history.pushState({ s: curScreen }, ""); } catch {} };
+    const lb = $("lightbox"), gate = $("gate");
+    if (!lb.hidden) { lb.hidden = true; keep(); return; }
+    if (!gate.hidden) { gate.hidden = true; keep(); return; }
+    if (state.running) { keep(); return; } // do not drop out mid-countdown
+    popping = true;
+    try {
+      if (curScreen === "booth" && state.retake != null) { state.retake = null; show("result"); }
+      else if (curScreen === "booth" || curScreen === "connect") leaveBooth();
+      else if (curScreen === "result") {
+        if (state.editingId != null) { state.editingId = null; state.editingCreated = null; showGallery(); }
+        else if (state.cfg && state.stream && !(state.mode === "live" && !(state.conn && state.conn.open))) enterBooth();
+        else leaveBooth();
+      }
+      else if (curScreen === "gallery") { show("setup"); refreshCount(); }
+      else keep();
+    } finally { popping = false; }
+  });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const getRadio = (name) => document.querySelector(`input[name=${name}]:checked`).value;
 
@@ -1161,12 +1188,13 @@
     }
   });
 
-  $("leave").addEventListener("click", () => {
+  $("leave").addEventListener("click", () => leaveBooth());
+  function leaveBooth() {
     stopRecording(); state.running = false;
     closePeer();
     if (state.stream) { state.stream.getTracks().forEach((t) => t.stop()); state.stream = null; }
     $("local").srcObject = null; $("remote").srcObject = null;
     $("room-info").hidden = true;
     show("setup");
-  });
+  }
 })();
