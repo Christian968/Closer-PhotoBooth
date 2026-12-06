@@ -51,6 +51,23 @@
                  border: "#ffd93b", bw: 10, radius: 0, hardShadow: "#000000", bgArt: "checker", label: "INSERT COIN", pad: 52, gap: 34, upper: true },
     holiday:   { name: "Holiday",   bg: ["#14532d", "#0b3b20"], ink: "#fff3e0", accent: "#ff6b6b", font: "Georgia, serif",
                  border: "#d62839", bw: 10, radius: 10, bgArt: "snow", footerArt: "snowflakes", pad: 48, gap: 26 },
+    // couple designs
+    forever:   { name: "Forever",   bg: ["#fffaf2", "#f6e3d3"], ink: "#8a5a44", accent: "#c98a6a", font: "Georgia, serif",
+                 border: "#ffffff", bw: 10, radius: 6, shadow: true, footerArt: "rings", pad: 56, gap: 30 },
+    rose:      { name: "Rose",      bg: ["#7a1030", "#3d0618"], ink: "#ffe3ea", accent: "#ff7a9a", font: "Georgia, serif",
+                 border: "#ffd0da", bw: 6, radius: 16, bgArt: "petals", footerArt: "infinity", pad: 48, gap: 26 },
+    starlight: { name: "Starlight", bg: ["#0a1030", "#2a1b5e"], ink: "#f2eaff", accent: "#ffd27a", font: "'Trebuchet MS', sans-serif",
+                 border: "#f2eaff", bw: 3, radius: 14, bgArt: "constellation", label: "UNDER THE SAME SKY", pad: 48, gap: 26, upper: true },
+    moonlight: { name: "Moonlight", bg: ["#1a2a52", "#0d1633"], ink: "#e8eeff", accent: "#fff0b8", font: "Georgia, serif",
+                 border: "#e8eeff", bw: 4, radius: 22, bgArt: "moon", footerArt: "stars3", pad: 48, gap: 28 },
+    gingham:   { name: "Gingham",   bg: "#fff1f4", ink: "#a8324f", accent: "#e8618c", font: "'Trebuchet MS', sans-serif",
+                 border: "#ffffff", bw: 10, radius: 8, bgArt: "gingham", footerArt: "hearts", pad: 52, gap: 28 },
+    datenight: { name: "Date Night",bg: ["#3a0a14", "#1d050a"], ink: "#ffe9c2", accent: "#f2b84b", font: "'Courier New', monospace",
+                 border: "#f2b84b", bw: 4, radius: 2, double: true, label: "ADMIT TWO  ·  NO REFUNDS", pad: 52, gap: 28, upper: true },
+    miles:     { name: "Miles Apart", bg: "#f4f7fb", ink: "#27405e", accent: "#e8618c", font: "'Courier New', monospace",
+                 border: "#27405e", bw: 3, radius: 4, bgArt: "route", label: "MILES APART  ·  CLOSER TOGETHER", pad: 52, gap: 30, upper: true },
+    sweetie:   { name: "Sweetheart",bg: ["#ffc2d4", "#ff8fb1"], ink: "#ffffff", accent: "#ffffff", font: "'Brush Script MT', 'Segoe Script', cursive",
+                 border: "#ffffff", bw: 12, radius: 40, bgArt: "bubbles", footerArt: "hearts", pad: 52, gap: 30 },
   };
 
   const LAYOUTS = [["strip", "Strip"], ["grid", "Grid"], ["row", "Row"], ["single", "Single"]];
@@ -780,6 +797,37 @@
     } else if (art === "checker") {
       ctx.fillStyle = "rgba(255,255,255,.06)";
       for (let y = 0, r = 0; y < H; y += 48, r++) for (let x = (r % 2) * 48; x < W; x += 96) ctx.fillRect(x, y, 48, 48);
+    } else if (art === "petals") {
+      const rp = seededRandom(23);
+      for (let i = 0; i < 38; i++) {
+        ctx.save(); ctx.translate(rp() * W, rp() * H); ctx.rotate(rp() * 6.28); ctx.globalAlpha = 0.18 + rp() * 0.3;
+        ctx.fillStyle = i % 3 ? "#ff7a9a" : "#ffd0da"; const s = 10 + rp() * 16;
+        ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.55, 0, 0, 7); ctx.fill(); ctx.restore();
+      }
+    } else if (art === "constellation") {
+      const rc = seededRandom(31), pts = [];
+      for (let i = 0; i < 70; i++) { const x = rc() * W, y = rc() * H; pts.push([x, y]); ctx.fillStyle = "#fff"; ctx.globalAlpha = 0.3 + rc() * 0.6; ctx.beginPath(); ctx.arc(x, y, 1 + rc() * 2, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 0.28; ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 12; i++) { const a = pts[i * 2], b = pts[i * 2 + 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 260) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
+      ctx.globalAlpha = 1;
+    } else if (art === "moon") {
+      const rm = seededRandom(41);
+      ctx.fillStyle = "#fff"; for (let i = 0; i < 50; i++) { ctx.globalAlpha = 0.25 + rm() * 0.6; ctx.beginPath(); ctx.arc(rm() * W, rm() * H, 1 + rm() * 2, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 0.9; ctx.fillStyle = "#fff0b8"; ctx.beginPath(); ctx.arc(W - 70, 70, 34, 0, 7); ctx.fill();
+      ctx.fillStyle = "#14204a"; ctx.beginPath(); ctx.arc(W - 56, 62, 30, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    } else if (art === "gingham") {
+      ctx.fillStyle = "rgba(232,97,140,.16)";
+      for (let x = 0; x < W; x += 56) ctx.fillRect(x, 0, 28, H);
+      for (let y = 0; y < H; y += 56) ctx.fillRect(0, y, W, 28);
+    } else if (art === "bubbles") {
+      const rb = seededRandom(53);
+      for (let i = 0; i < 26; i++) { ctx.globalAlpha = 0.18 + rb() * 0.3; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(rb() * W, rb() * H, 8 + rb() * 26, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    } else if (art === "route") {
+      ctx.strokeStyle = "rgba(39,64,94,.28)"; ctx.lineWidth = 3; ctx.setLineDash([4, 14]); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(18, H - 40); ctx.bezierCurveTo(W * 0.1, H * 0.7, W * 0.9, H * 0.35, W - 18, 40); ctx.stroke(); ctx.setLineDash([]);
+      heartShape(ctx, W - 18, 40, 16, "#e8618c");
+      ctx.fillStyle = "#27405e"; ctx.beginPath(); ctx.arc(18, H - 40, 7, 0, 7); ctx.fill();
     } else if (art === "snow") {
       ctx.fillStyle = "#ffffff";
       for (let i = 0; i < 70; i++) { ctx.globalAlpha = 0.35 + rnd() * 0.55; ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 2 + rnd() * 4.5, 0, 7); ctx.fill(); }
@@ -879,6 +927,12 @@
       else if (fa === "flowers") [-200, -100, 0, 100, 200].forEach((dx, i) =>
         flower(ctx, cx + dx, ay - 5, 20, ["#d9627f", "#f2a65a", "#b48ad9", "#e98aa8", "#d9627f"][i], "#fff3b0"));
       else if (fa === "sparkles3") [-150, 0, 150].forEach((dx, i) => sparkle(ctx, cx + dx, ay - 5, i === 1 ? 24 : 15, i === 1 ? "#ff2fb9" : "#ffffff"));
+      else if (fa === "infinity") { ctx.font = "38px Georgia, serif"; ctx.fillText("♥  ∞  ♥", cx, ay); }
+      else if (fa === "rings") {
+        ctx.lineWidth = 5; ctx.strokeStyle = D.accent;
+        ctx.beginPath(); ctx.arc(cx - 14, ay - 4, 18, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 14, ay - 4, 18, 0, 7); ctx.stroke();
+      }
       else if (fa === "snowflakes") [-130, 0, 130].forEach((dx) => snowflake(ctx, cx + dx, ay - 8, 18, D.accent));
     }
   }
