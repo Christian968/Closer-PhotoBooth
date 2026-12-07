@@ -127,58 +127,22 @@
         <button id="leave" class="btn">Leave booth</button>
         <button id="retake-cancel" class="btn" hidden>Cancel</button>
       </div>
-      <details id="customize" class="customize">
-        <summary>Customize</summary>
-        <p class="note" id="customize-note">Changes apply to your next round. In live mode, whoever presses Take photos sets them for both of you.</p>
-
-        <div class="preview-wrap" aria-live="polite">
-          <canvas id="preview-canvas" aria-label="Preview of your photo strip"></canvas>
-        </div>
-
-        <h2>Strip design</h2>
-        <div id="design-picker" class="thumbs" role="radiogroup" aria-label="Strip design"></div>
-
-        <h2>Layout</h2>
-        <div id="s-layout" class="segs left" role="group" aria-label="Layout"></div>
-
-        <h2>Colors</h2>
-        <div class="colors left">
-          <label>Background <input type="color" id="s-bg" value="#ffffff"></label>
-          <label>Frame <input type="color" id="s-border" value="#000000"></label>
-          <label>Text <input type="color" id="s-ink" value="#000000"></label>
-          <button id="s-reset" class="btn small" type="button">Reset</button>
-        </div>
-
-        <h2>Details</h2>
-        <div class="fields">
-          <label>Filter
-            <select id="filter">
-              <option value="none">None</option>
-              <option value="bw">Black &amp; white</option>
-              <option value="warm">Warm</option>
-              <option value="vintage">Vintage</option>
-            </select>
-          </label>
-          <label>Photos
-            <select id="shots">
-              <option>3</option><option selected>4</option>
-            </select>
-          </label>
-          <label>Timer
-            <select id="timer">
-              <option value="3" selected>3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option>
-            </select>
-          </label>
-          <label class="wide">Caption
-            <input id="caption" type="text" maxlength="40" value="Closer Booth" placeholder="Caption (optional)">
-          </label>
-        </div>
-        <label class="check"><input type="checkbox" id="opt-date" checked> Date on the strip</label>
-        <label class="check"><input type="checkbox" id="opt-decor"> Decorations <small>(hearts, flowers, sparkles, stars, film holes)</small></label>
-        <label class="check"><input type="checkbox" id="opt-label" checked> Small label on designs that have one</label>
-        <label class="check"><input type="checkbox" id="record" checked> Record a video of the session
+      <div id="shoot-options" class="shoot-options">
+        <label>Photos
+          <select id="shots"><option>3</option><option selected>4</option></select>
+        </label>
+        <label>Timer
+          <select id="timer"><option value="3" selected>3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select>
+        </label>
+        <label>Filter
+          <select id="filter">
+            <option value="none">None</option><option value="bw">Black &amp; white</option>
+            <option value="warm">Warm</option><option value="vintage">Vintage</option>
+          </select>
+        </label>
+        <label class="check wide"><input type="checkbox" id="record" checked> Record a video of the session
           <small>Saved on this device only. In live mode it includes the other person's video as seen on your screen.</small></label>
-      </details>
+      </div>
     </section>
 
     <!-- GALLERY -->
@@ -258,6 +222,17 @@
         <label>Text <input type="color" id="c-ink" value="#000000"></label>
         <button id="c-reset" class="btn small" type="button">Reset</button>
       </div>
+      <details id="result-options" class="customize">
+        <summary>Caption and extras</summary>
+        <div class="fields">
+          <label class="wide">Caption
+            <input id="r-caption" type="text" maxlength="40" placeholder="Caption (optional)">
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="r-date" checked> Date on the strip</label>
+        <label class="check"><input type="checkbox" id="r-decor"> Decorations <small>(hearts, flowers, sparkles, stars, film holes)</small></label>
+        <label class="check"><input type="checkbox" id="r-label" checked> Small label on designs that have one</label>
+      </details>
       <details id="video-box" class="video-box" hidden>
         <summary>Session video</summary>
         <video id="session-video" controls playsinline></video>

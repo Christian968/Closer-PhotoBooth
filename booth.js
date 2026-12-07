@@ -169,21 +169,22 @@
     });
   })();
 
-  const setupSel = { layout: "strip", colors: {} };
+  // the look is chosen after the photos are taken; these are just the starting values
+  const START = { design: "minimal", caption: "Closer Booth", layout: "strip" };
 
   function readCfg() {
     return {
       theme: getRadio("theme"),
-      design: getRadio("design"),
+      design: START.design,
       filter: $("filter").value,
       shots: parseInt($("shots").value, 10),
       timer: parseInt($("timer").value, 10) || 3,
-      caption: $("caption").value.trim(),
-      decor: $("opt-decor").checked,
-      date: $("opt-date").checked,
-      label: $("opt-label").checked,
-      layout: setupSel.layout,
-      colors: { ...setupSel.colors },
+      caption: START.caption,
+      decor: false,
+      date: true,
+      label: true,
+      layout: START.layout,
+      colors: {},
     };
   }
 
@@ -291,7 +292,7 @@
     const rt = state.retake;
     $("shoot").textContent = rt == null ? "Take photos" : `Retake photo ${rt + 1}`;
     $("retake-cancel").hidden = rt == null;
-    $("customize").hidden = rt != null; // options only apply to a full round
+    $("shoot-options").hidden = rt != null; // options only apply to a full round
     $("leave").hidden = rt != null;
     if (rt != null) {
       $("shoot").disabled = false;
@@ -997,7 +998,7 @@
     state.editingId = null; state.editingCreated = null;
     state.gatePassed = false;
     state.retake = null;
-    buildHeroButtons(); buildRetakeButtons();
+    buildHeroButtons(); buildRetakeButtons(); syncExtras();
     renderResult();
     $("save").textContent = "Save to gallery"; $("save").disabled = false;
     if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
@@ -1074,10 +1075,10 @@
     $(id).addEventListener("input", (e) => { state.colors[k] = e.target.value; renderResult(); }));
   $("c-reset").addEventListener("click", () => { state.colors = {}; renderResult(); });
 
-  // design picker previews (setup) and switcher (result)
+  // design switcher (result screen)
   const SAMPLE_N = 3;
   const sampleImgs = { left: Array(SAMPLE_N).fill(null), right: null };
-  const picker = $("design-picker"), sw = $("design-switch");
+  const sw = $("design-switch");
 
   // Each design is drawn once at full size, shrunk to a small thumbnail, and the big canvas is released
   // straight away (keeping 30 full-size canvases alive would be heavy on phones).
@@ -1100,12 +1101,6 @@
   }
 
   Object.entries(DESIGNS).forEach(([key, D]) => {
-    const label = document.createElement("label");
-    label.className = "thumb"; label.title = D.name;
-    label.innerHTML = `<input type="radio" name="design" value="${key}"${key === "minimal" ? " checked" : ""}><span><canvas></canvas><b class="vh">${D.name}</b></span>`;
-    label.querySelector("canvas").replaceWith(thumbFor(key));
-    picker.appendChild(label);
-
     const btn = document.createElement("button");
     btn.className = "thumb-btn"; btn.dataset.design = key; btn.type = "button";
     btn.title = D.name; btn.setAttribute("aria-label", D.name + " design");
@@ -1114,66 +1109,20 @@
     sw.appendChild(btn);
   });
 
-  // ---------- layout, colors and live preview (before taking photos) ----------
-  function sampleShot(tint) {
-    const c = document.createElement("canvas"); c.width = CELL_W; c.height = CELL_H;
-    const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, CELL_H);
-    g.addColorStop(0, tint[0]); g.addColorStop(1, tint[1]); x.fillStyle = g; x.fillRect(0, 0, CELL_W, CELL_H);
-    x.fillStyle = "rgba(255,255,255,.55)";
-    x.beginPath(); x.arc(CELL_W / 2, CELL_H * 0.42, 78, 0, 7); x.fill();
-    x.beginPath(); x.ellipse(CELL_W / 2, CELL_H * 1.02, 160, 150, 0, Math.PI, 0); x.fill();
-    return c;
-  }
-  const sampleA = sampleShot(["#9aa7b8", "#6b7a90"]), sampleB = sampleShot(["#b8a79a", "#907a6b"]);
-
-  function renderPreview(target) {
-    const live = getRadio("mode") === "live", shots = parseInt($("shots").value, 10);
-    const imgs = { left: Array(shots).fill(sampleA), right: live ? Array(shots).fill(sampleB) : null };
-    const big = document.createElement("canvas");
-    drawStrip(big, getRadio("design"), imgs, shots, $("caption").value.trim(), {
-      date: $("opt-date").checked, label: $("opt-label").checked, decor: $("opt-decor").checked,
-      layout: setupSel.layout, hero: 0, colors: setupSel.colors,
-    });
-    const s = Math.min(1, 900 / Math.max(big.width, big.height));
-    target.width = Math.round(big.width * s); target.height = Math.round(big.height * s);
-    target.getContext("2d").drawImage(big, 0, 0, target.width, target.height);
-    big.width = big.height = 0;
-  }
-  let previewQueued = false;
-  function schedulePreview() {
-    if (previewQueued) return;
-    previewQueued = true;
-    requestAnimationFrame(() => {
-      previewQueued = false;
-      if ($("customize").open) renderPreview($("preview-canvas"));
-    });
-  }
-
-  function syncSetupColors() {
-    const dc = designColors(getRadio("design")), cs = setupSel.colors;
-    $("s-bg").value = cs.bg || dc.bg; $("s-border").value = cs.border || dc.border; $("s-ink").value = cs.ink || dc.ink;
-  }
-  function syncSetupLayout() {
-    document.querySelectorAll("#s-layout button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.layout === setupSel.layout));
-  }
-  LAYOUTS.forEach(([id, name]) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "seg"; b.dataset.layout = id; b.textContent = name;
-    b.addEventListener("click", () => { setupSel.layout = id; syncSetupLayout(); schedulePreview(); });
-    $("s-layout").appendChild(b);
-  });
-  [["s-bg", "bg"], ["s-border", "border"], ["s-ink", "ink"]].forEach(([id, k]) =>
-    $(id).addEventListener("input", (e) => { setupSel.colors[k] = e.target.value; schedulePreview(); }));
-  $("s-reset").addEventListener("click", () => { setupSel.colors = {}; syncSetupColors(); schedulePreview(); });
-  picker.addEventListener("change", () => { setupSel.colors = {}; syncSetupColors(); schedulePreview(); });
-  document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", schedulePreview));
-  $("customize").addEventListener("toggle", schedulePreview);
-  $("customize").addEventListener("input", schedulePreview);
-  $("customize").addEventListener("change", () => {
-    schedulePreview();
+  // ---------- before shooting: only photos, timer and filter ----------
+  $("shoot-options").addEventListener("change", () => {
     if (!$("booth").hidden && state.cfg && !state.running) { state.cfg = readCfg(); applyPreviewFilter(); }
   });
-  syncSetupColors(); syncSetupLayout();
+
+  // ---------- after shooting: caption and extras, applied to the strip straight away ----------
+  [["r-date", "date"], ["r-decor", "decor"], ["r-label", "label"]].forEach(([id, k]) =>
+    $(id).addEventListener("change", (e) => { if (state.photos) { state.photos[k] = e.target.checked; renderResult(); } }));
+  $("r-caption").addEventListener("input", (e) => { if (state.photos) { state.photos.caption = e.target.value.trim(); renderResult(); } });
+  function syncExtras() {
+    const p = state.photos; if (!p) return;
+    $("r-caption").value = p.caption || "";
+    $("r-date").checked = p.date !== false; $("r-decor").checked = !!p.decor; $("r-label").checked = p.label !== false;
+  }
 
   // ---------- saved gallery (IndexedDB, this device only) ----------
   const DB = { name: "photobooth", store: "strips" };
@@ -1288,7 +1237,7 @@
     state.design = m.design; state.layout = m.layout || "strip"; state.hero = m.hero || 0; state.colors = { ...(m.colors || {}) };
     state.editingId = rec.id; state.editingCreated = rec.created; state.gatePassed = true; state.video = null;
     $("lightbox").hidden = true;
-    buildHeroButtons(); renderResult();
+    buildHeroButtons(); syncExtras(); renderResult();
     $("save").textContent = "Save changes"; $("save").disabled = false;
     $("video-box").hidden = true;
     show("result");

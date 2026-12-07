@@ -414,3 +414,12 @@ body[data-booth-theme="nineties"] .bar h1 { font-size: .95rem; }
 .customize > summary::before, .howto summary::before { margin-right: .4rem; white-space: pre; }
 .hero { margin-bottom: 1.2rem; }
 .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 170px)); justify-content: center; }
+
+/* camera screen: just the three things you need before shooting */
+.shoot-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem .75rem; margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.shoot-options label { display: grid; gap: .25rem; font-size: .8rem; color: var(--muted); }
+.shoot-options .check { grid-column: 1 / -1; display: block; font-size: .9rem; color: var(--ink); margin: .2rem 0 0; }
+.shoot-options[hidden] { display: none; }
+body[data-booth-theme="nineties"] .shoot-options { border-top: 3px solid var(--ink); }
+#result-options { margin-top: 1.4rem; }
+@media (max-width: 420px) { .shoot-options { grid-template-columns: 1fr 1fr; } .shoot-options label:nth-child(3) { grid-column: 1 / -1; } }
