@@ -172,6 +172,19 @@
   // the look is chosen after the photos are taken; these are just the starting values
   const START = { design: "minimal", caption: "Closer Booth", layout: "strip" };
 
+  // silly pose ideas shown during each countdown (the person who starts the round picks them for both)
+  const PROMPTS = ["Smile like it's the first photo", "Pretend you're very surprised", "Make a heart with your hands", "Give your silliest face",
+    "Blow a kiss to the camera", "Strike a serious pose", "Hold up a peace sign", "Laugh like you heard the best joke",
+    "Whisper a secret to the camera", "Do your best model pose", "Look away like someone called you", "Squish your cheeks"];
+  const LIVE_PROMPTS = ["Look at each other and smile", "Lean in for a cheek kiss", "Make a heart together", "High five the screen",
+    "Pretend to hug", "Copy each other's face", "Show a thumbs up together", "Point at each other"];
+  function pickPrompts(n, live) {
+    const pool = (live ? PROMPTS.concat(LIVE_PROMPTS, LIVE_PROMPTS) : PROMPTS).slice();
+    for (let i = pool.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [pool[i], pool[k]] = [pool[k], pool[i]]; }
+    return Array.from({ length: n }, (_, i) => pool[i % pool.length]);
+  }
+  const showPrompt = (t) => { $("prompt").textContent = t || ""; };
+
   function readCfg() {
     return {
       theme: getRadio("theme"),
@@ -185,6 +198,7 @@
       label: true,
       layout: START.layout,
       colors: {},
+      prompts: $("prompts").checked ? pickPrompts(parseInt($("shots").value, 10), getRadio("mode") === "live") : null,
     };
   }
 
@@ -287,13 +301,15 @@
     applyPreviewFilter();
     $("shoot").disabled = live && !(state.conn && state.conn.open);
     $("booth-status").textContent = live
-      ? (state.conn && state.conn.open ? "Connected. Press Take photos when you're both ready." : "Waiting for your friend…")
+      ? (state.conn && state.conn.open ? "Connected." : "Waiting for your friend…")
       : "Press Take photos when you're ready.";
     const rt = state.retake;
-    $("shoot").textContent = rt == null ? "Take photos" : `Retake photo ${rt + 1}`;
+    state.ready = false; // a new round always starts with a fresh ready check
+    $("shoot").textContent = rt == null ? (live ? "I'm ready" : "Take photos") : `Retake photo ${rt + 1}`;
     $("retake-cancel").hidden = rt == null;
     $("shoot-options").hidden = rt != null; // options only apply to a full round
     $("leave").hidden = rt != null;
+    if (live && rt == null) readyUi();
     if (rt != null) {
       $("shoot").disabled = false;
       $("booth-status").textContent = `Retaking photo ${rt + 1}. Press the button when you're ready.`;
@@ -398,7 +414,7 @@
         $("shoot").disabled = true;
         $("booth-status").textContent = "Your friend left the booth.";
       }
-      state.running = false;
+      state.running = false; state.ready = state.theirReady = false;
       stopRecording();
     });
   }
@@ -496,10 +512,32 @@
     if (state.running) return;
     if (state.retake != null) { runRetake(state.retake); return; }
     state.cfg = readCfg();
-    const run = { ...state.cfg };
-    if (state.mode === "live") state.conn.send({ t: "start", run });
-    runSequence(run);
+    if (state.mode !== "live") { runSequence({ ...state.cfg }); return; }
+    // live: both of you tap "I'm ready", then the host starts the round for both
+    state.ready = !state.ready;
+    try { state.conn.send({ t: "ready", v: state.ready }); } catch {}
+    readyUi(); maybeStart();
   });
+
+  function readyUi() {
+    if (state.mode !== "live" || state.retake != null || state.running) return;
+    const open = !!(state.conn && state.conn.open);
+    $("shoot").textContent = state.ready ? "Not ready yet" : "I'm ready";
+    $("booth-status").textContent = !open ? "Waiting for your friend…"
+      : state.ready && state.theirReady ? "Both ready. Here we go…"
+      : state.ready ? "You're ready. Waiting for your friend…"
+      : state.theirReady ? "Your friend is ready. Tap I'm ready when you are."
+      : "Connected. The photos start when you both tap I'm ready.";
+  }
+
+  function maybeStart() {
+    if (state.role !== "host" || !state.ready || !state.theirReady || state.running) return;
+    if (!(state.conn && state.conn.open)) return;
+    state.cfg = readCfg();
+    const run = { ...state.cfg };
+    state.conn.send({ t: "start", run });
+    runSequence(run);
+  }
 
   // the light ring around the camera fills up while the countdown runs
   function ringStart(secs) {
@@ -546,10 +584,12 @@
   async function runRetake(i) {
     state.running = true; $("shoot").disabled = true; $("retake-cancel").disabled = true;
     const filter = (state.run && state.run.filter) || state.cfg.filter;
+    if (state.run && state.run.prompts) showPrompt(PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
     ringStart(timerSecs());
     for (let n = timerSecs(); n >= 1; n--) { $("countdown").textContent = n; await sleep(900); }
     ringStop();
     $("countdown").textContent = "";
+    showPrompt("");
     const data = capture(filter);
     flash();
     state.mine[i] = data;
@@ -566,7 +606,11 @@
   });
 
   function onMessage(m) {
-    if (m.t === "retake") {
+    if (m.t === "ready") {
+      state.theirReady = !!m.v;
+      if (m.v && !state.running) heartPulse();
+      readyUi(); maybeStart();
+    } else if (m.t === "retake") {
       state.theirs[m.i] = m.data;
       replaceShot(mySide() === "left" ? "right" : "left", m.i, m.data).then(() => {
         if (state.editingId == null) { $("save").textContent = "Save to gallery"; $("save").disabled = false; }
@@ -578,16 +622,19 @@
 
   async function runSequence(run) {
     state.running = true; state.finished = false;
+    state.ready = state.theirReady = false; // the ready check is done
     state.run = run; state.mine = []; state.theirs = []; state.video = null; state.recDone = false;
     startRecording(run.filter);
     $("shoot").disabled = true;
     applyPreviewFilter(run.filter);
     for (let i = 0; i < run.shots; i++) {
       $("booth-status").textContent = `Photo ${i + 1} of ${run.shots}`;
+      showPrompt(run.prompts && run.prompts[i]);
       ringStart((run && run.timer) || 3);
       for (let n = ((run && run.timer) || 3); n >= 1; n--) { $("countdown").textContent = n; await sleep(900); }
       ringStop();
       $("countdown").textContent = "";
+      showPrompt("");
       const data = capture(run.filter);
       flash();
       state.mine[i] = data;
@@ -1261,6 +1308,19 @@
     }, "image/png");
   };
   $("download").addEventListener("click", () => gated(doDownload));
+
+  // share sheet (phones): send the strip straight to a chat app
+  const canShareFiles = !!(navigator.canShare && navigator.share && (() => {
+    try { return navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }); } catch { return false; }
+  })());
+  $("share-strip").hidden = !canShareFiles;
+  const doShare = () => {
+    state.canvas.toBlob(async (b) => {
+      try { await navigator.share({ files: [new File([b], "closer-booth-strip.png", { type: "image/png" })], title: "Closer Booth" }); }
+      catch (e) { if (e && e.name !== "AbortError") $("booth-status").textContent = "Could not open the share sheet. Use Download instead."; }
+    }, "image/png");
+  };
+  $("share-strip").addEventListener("click", () => gated(doShare));
 
   $("again").addEventListener("click", () => {
     state.running = false; state.retake = null;

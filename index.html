@@ -113,6 +113,7 @@
           <span class="tag">You</span>
           <span id="rec" class="rec" role="img" aria-label="Recording" hidden></span>
           <div id="countdown" class="countdown" aria-live="assertive"></div>
+          <div id="prompt" class="prompt" aria-live="polite"></div>
           <div id="flash" class="flash"></div>
         </div>
         <div class="vbox" id="remote-box" hidden>
@@ -140,6 +141,8 @@
             <option value="warm">Warm</option><option value="vintage">Vintage</option>
           </select>
         </label>
+        <label class="check wide"><input type="checkbox" id="prompts" checked> Pose prompts
+          <small>A fun idea appears on screen before each photo.</small></label>
         <label class="check wide"><input type="checkbox" id="record" checked> Record a video of the session
           <small>Saved on this device only. In live mode it includes the other person's video as seen on your screen.</small></label>
       </div>
@@ -203,6 +206,7 @@
       <div class="actions">
         <button id="save" class="btn primary">Save to gallery</button>
         <button id="download" class="btn">Download</button>
+        <button id="share-strip" class="btn" hidden>Share</button>
         <button id="again" class="btn">Take another</button>
         <button id="to-gallery" class="btn">Gallery</button>
       </div>

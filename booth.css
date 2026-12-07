@@ -423,3 +423,8 @@ body[data-booth-theme="nineties"] .bar h1 { font-size: .95rem; }
 body[data-booth-theme="nineties"] .shoot-options { border-top: 3px solid var(--ink); }
 #result-options { margin-top: 1.4rem; }
 @media (max-width: 420px) { .shoot-options { grid-template-columns: 1fr 1fr; } .shoot-options label:nth-child(3) { grid-column: 1 / -1; } }
+
+/* pose prompt shown during the countdown */
+.prompt { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: 72%; text-align: center; pointer-events: none;
+  background: rgba(20,12,16,.62); color: #fff; padding: .35rem .95rem; border-radius: 999px; font-size: .95rem; line-height: 1.35; }
+.prompt:empty { display: none; }
