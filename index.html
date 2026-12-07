@@ -3,17 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fbf6ef">
   <title>Closer Booth: photo strips together, wherever you are</title>
   <meta name="description" content="Closer Booth by Christian Meriel: an online photo booth. Take photo strips together or solo.">
   <meta name="author" content="Christian Meriel">
   <meta property="og:title" content="Closer Booth">
   <meta property="og:description" content="Same frame, wherever you are. Take a photo strip together online, or solo. Your photos never leave your device. Made by Christian Meriel.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://christian968.github.io/Closer-PhotoBooth/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://christian968.github.io/Closer-PhotoBooth/og-image.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="booth.css">
 </head>
-<body data-booth-theme="minimal">
+<body data-booth-theme="modern">
   <div id="welcome" class="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="welcome-t">
     <div class="welcome-card">
       <div class="welcome-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -34,6 +40,13 @@
   <main>
     <!-- STEP 1: choices -->
     <section id="setup" class="panel">
+      <div class="hero">
+        <div class="hero-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="hero-copy">
+          <h2 class="hero-title">Same frame,<br>wherever you are.</h2>
+          <p>Photo strips together or solo. Pick a look, press Start, smile.</p>
+        </div>
+      </div>
       <div class="pills" role="radiogroup" aria-label="Mode">
         <label class="pill"><input type="radio" name="mode" value="live" checked><span>Live together</span></label>
         <label class="pill"><input type="radio" name="mode" value="solo"><span>Solo</span></label>
@@ -48,10 +61,10 @@
 
       <p class="note">Page look</p>
       <div class="pills" role="radiogroup" aria-label="Page look">
-          <label class="pill theme-retro"><input type="radio" name="theme" value="retro"><span>Retro</span></label>
-          <label class="pill theme-pastel"><input type="radio" name="theme" value="pastel"><span>Pastel</span></label>
-          <label class="pill theme-minimal"><input type="radio" name="theme" value="minimal" checked><span>Minimal</span></label>
-        </div>
+        <label class="pill theme-modern"><input type="radio" name="theme" value="modern" checked><span>Modern</span></label>
+        <label class="pill theme-nineties"><input type="radio" name="theme" value="nineties"><span>90s</span></label>
+        <label class="pill theme-pastel"><input type="radio" name="theme" value="pastel"><span>Pastel</span></label>
+      </div>
 
 
       <p class="note privacy"><b>Private by design.</b> Photos and videos are made in your browser and never uploaded.

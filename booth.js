@@ -389,6 +389,7 @@
     c.on("open", () => {
       if (state.role === "host") c.send({ t: "hello" });
       enterBooth();
+      heartPulse();
     });
     c.on("data", onMessage);
     c.on("close", () => {
@@ -499,6 +500,25 @@
     runSequence(run);
   });
 
+  // the light ring around the camera fills up while the countdown runs
+  function ringStart(secs) {
+    const v = $("videos");
+    v.classList.remove("counting"); void v.offsetWidth;
+    v.style.setProperty("--dur", (secs * 0.9) + "s");
+    v.classList.add("counting");
+  }
+  const ringStop = () => $("videos").classList.remove("counting");
+
+  // a small heart rises when your friend joins
+  function heartPulse() {
+    const box = $("videos");
+    const h = document.createElement("span");
+    h.className = "pulse-heart";
+    h.innerHTML = '<svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 2.7 4.5 6.4 4.5c2 0 3.7 1.1 4.6 2.7h2c.9-1.6 2.6-2.7 4.6-2.7 3.7 0 5.5 3.8 4 7.2C19.500 16.400 12 21 12 21z"/></svg>';
+    box.appendChild(h);
+    setTimeout(() => h.remove(), 1800);
+  }
+
   // ---------- retake one photo ----------
   const timerSecs = () => (state.run && state.run.timer) || (state.cfg && state.cfg.timer) || 3;
   const mySide = () => (state.mode === "live" && state.role === "guest" ? "right" : "left");
@@ -525,7 +545,9 @@
   async function runRetake(i) {
     state.running = true; $("shoot").disabled = true; $("retake-cancel").disabled = true;
     const filter = (state.run && state.run.filter) || state.cfg.filter;
+    ringStart(timerSecs());
     for (let n = timerSecs(); n >= 1; n--) { $("countdown").textContent = n; await sleep(900); }
+    ringStop();
     $("countdown").textContent = "";
     const data = capture(filter);
     flash();
@@ -561,7 +583,9 @@
     applyPreviewFilter(run.filter);
     for (let i = 0; i < run.shots; i++) {
       $("booth-status").textContent = `Photo ${i + 1} of ${run.shots}`;
+      ringStart((run && run.timer) || 3);
       for (let n = ((run && run.timer) || 3); n >= 1; n--) { $("countdown").textContent = n; await sleep(900); }
+      ringStop();
       $("countdown").textContent = "";
       const data = capture(run.filter);
       flash();
@@ -1020,7 +1044,11 @@
     st.classList.remove("printing");
     void w.offsetWidth; // restart the animation
     st.classList.add("printing");
-    const done = () => { st.classList.remove("printing"); w.removeEventListener("animationend", done); };
+    const done = () => {
+      if (!st.classList.contains("printing")) return;
+      st.classList.remove("printing"); w.removeEventListener("animationend", done);
+      st.classList.add("settled"); setTimeout(() => st.classList.remove("settled"), 700);
+    };
     w.addEventListener("animationend", done);
     setTimeout(done, 4600); // safety net
   }
