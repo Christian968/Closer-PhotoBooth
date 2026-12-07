@@ -215,7 +215,14 @@
 
     <!-- RESULT -->
     <section id="result" class="panel" hidden>
-      <div id="strip-wrap"></div>
+      <div id="print-stage" class="print-stage">
+        <div class="printer" aria-hidden="true">
+          <span class="printer-brand">Closer Booth</span>
+          <span class="printer-led"></span>
+          <span class="printer-slot"></span>
+        </div>
+        <div id="paper-out" class="paper-out"><div id="strip-wrap"></div></div>
+      </div>
       <div class="actions">
         <button id="save" class="btn primary">Save to gallery</button>
         <button id="download" class="btn">Download</button>

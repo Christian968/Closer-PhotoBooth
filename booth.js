@@ -535,7 +535,7 @@
     await sleep(700);
     state.running = false; state.retake = null; $("retake-cancel").disabled = false;
     $("save").textContent = "Save to gallery"; $("save").disabled = false; // the picture changed
-    renderResult(); show("result");
+    renderResult(); show("result"); playPrint();
   }
   $("retake-cancel").addEventListener("click", () => {
     if (state.running) return;
@@ -986,6 +986,7 @@
       $("video-dl").href = state.videoUrl; $("video-dl").download = "closer-booth-session." + ext;
     }
     show("result");
+    playPrint();
     state.running = false;
   }
 
@@ -1011,6 +1012,17 @@
       b.setAttribute("aria-pressed", +b.dataset.hero === state.hero));
     const dc = designColors(state.design), cs = state.colors;
     $("c-bg").value = cs.bg || dc.bg; $("c-border").value = cs.border || dc.border; $("c-ink").value = cs.ink || dc.ink;
+  }
+
+  // the strip slides out of the little printer, one step at a time
+  function playPrint() {
+    const st = $("print-stage"), w = $("strip-wrap");
+    st.classList.remove("printing");
+    void w.offsetWidth; // restart the animation
+    st.classList.add("printing");
+    const done = () => { st.classList.remove("printing"); w.removeEventListener("animationend", done); };
+    w.addEventListener("animationend", done);
+    setTimeout(done, 4600); // safety net
   }
 
   function buildHeroButtons() {

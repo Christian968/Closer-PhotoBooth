@@ -274,3 +274,23 @@ html { scroll-padding-top: calc(34vh + 2rem); }
 #booth .customize { margin-top: 1.25rem; }
 #booth .preview-wrap { position: static; }
 .customize[hidden] { display: none; }
+
+/* ---------- printer animation ---------- */
+.print-stage { display: flex; flex-direction: column; align-items: center; }
+.printer { position: relative; z-index: 2; width: min(100%, 520px); height: 78px; box-sizing: border-box;
+  background: var(--bg); border: 2px solid var(--ink); border-radius: 18px 18px 14px 14px; box-shadow: 0 6px 0 -2px var(--border); }
+.printer-brand { position: absolute; left: 18px; top: 12px; font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.printer-led { position: absolute; right: 20px; top: 14px; width: 9px; height: 9px; border-radius: 50%; background: #3ac569; opacity: .55; }
+.printer-slot { position: absolute; left: 7%; right: 7%; bottom: 14px; height: 10px; border-radius: 6px; background: var(--ink); }
+.paper-out { position: relative; z-index: 1; overflow: hidden; width: min(90%, 470px); margin-top: -8px; padding-top: 6px; }
+.paper-out #strip-wrap canvas { box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.print-stage.printing .printer { animation: pshake .16s linear infinite; }
+.print-stage.printing .printer-led { animation: pblink .5s steps(2) infinite; opacity: 1; }
+.print-stage.printing #strip-wrap { animation: pfeed 4.2s steps(34, end) forwards; }
+@keyframes pfeed { from { transform: translateY(-101%); } to { transform: translateY(0); } }
+@keyframes pshake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+@keyframes pblink { 50% { background: #f0b429; } }
+@media (prefers-reduced-motion: reduce) {
+  .print-stage.printing .printer, .print-stage.printing .printer-led { animation: none; }
+  .print-stage.printing #strip-wrap { animation-duration: .01s; }
+}
