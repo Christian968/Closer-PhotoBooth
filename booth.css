@@ -428,3 +428,8 @@ body[data-booth-theme="nineties"] .shoot-options { border-top: 3px solid var(--i
 .prompt { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: 72%; text-align: center; pointer-events: none;
   background: rgba(20,12,16,.62); color: #fff; padding: .35rem .95rem; border-radius: 999px; font-size: .95rem; line-height: 1.35; }
 .prompt:empty { display: none; }
+
+/* connection quality dot */
+.quality { display: inline-block; width: 8px; height: 8px; margin-left: .3rem; border-radius: 50%; vertical-align: middle; background: #3ac569; }
+.quality[data-q="fair"] { background: #f0b429; }
+.quality[data-q="poor"] { background: #e5484d; }

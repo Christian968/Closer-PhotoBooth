@@ -389,6 +389,7 @@
       closePeer();
       state.role = "guest";
       connStatus("Connecting…");
+      slowHint();
       state.peer = new Peer(undefined, peerOptions());
       state.peer.on("open", () => {
         const c = state.peer.connect(ID_PREFIX + code, { reliable: true });
@@ -400,10 +401,22 @@
     } catch (e) { connStatus(e.message); }
   });
 
+  // if connecting takes a while, say why and what to try
+  let slowTimer = null;
+  function slowHint() {
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => {
+      if (!(state.conn && state.conn.open)) {
+        connStatus("Still connecting. Some networks (school, office or mobile data) block direct calls. Try Wi-Fi on both sides, check the code, or ask your friend to create a new room.");
+      }
+    }, 10000);
+  }
+
   function setupConn(c) {
     if (state.conn && state.conn.open) { c.close(); return; }
     state.conn = c;
     c.on("open", () => {
+      clearTimeout(slowTimer);
       if (state.role === "host") c.send({ t: "hello" });
       enterBooth();
       heartPulse();
@@ -421,9 +434,33 @@
 
   function setupCall(call) {
     state.call = call;
-    call.on("stream", (rs) => { $("remote").srcObject = rs; capBitrate(call); });
+    call.on("stream", (rs) => { $("remote").srcObject = rs; capBitrate(call); watchQuality(call); });
     capBitrate(call);
   }
+
+  // a small dot next to "Friend": green = smooth, yellow = a bit laggy, red = poor
+  let qTimer = null, qPrev = null;
+  function watchQuality(call) {
+    clearInterval(qTimer); qPrev = null;
+    const dot = $("quality"), pc = call.peerConnection;
+    if (!pc || !pc.getStats) return;
+    qTimer = setInterval(async () => {
+      try {
+        let rtt = null, lost = 0, got = 0;
+        (await pc.getStats()).forEach((r) => {
+          if (r.type === "candidate-pair" && (r.nominated || r.selected) && r.currentRoundTripTime != null) rtt = r.currentRoundTripTime;
+          if (r.type === "inbound-rtp" && r.kind === "video") { lost = r.packetsLost || 0; got = r.packetsReceived || 0; }
+        });
+        const dl = qPrev ? lost - qPrev.lost : 0, dg = qPrev ? got - qPrev.got : 0;
+        qPrev = { lost, got };
+        const loss = dl + dg > 0 ? dl / (dl + dg) : 0;
+        const level = (rtt != null && rtt > 0.6) || loss > 0.1 ? "poor" : (rtt != null && rtt > 0.25) || loss > 0.03 ? "fair" : "good";
+        dot.hidden = false; dot.dataset.q = level;
+        dot.title = { good: "Connection: good", fair: "Connection: a little laggy", poor: "Connection: poor" }[level];
+      } catch {}
+    }, 3000);
+  }
+  function stopQuality() { clearInterval(qTimer); qTimer = null; const d = $("quality"); if (d) d.hidden = true; }
 
   // keep the call light: a lower bitrate stays smooth on slow or relayed connections
   function capBitrate(call) {
@@ -441,6 +478,7 @@
   }
 
   function closePeer() {
+    stopQuality(); clearTimeout(slowTimer);
     try { state.conn && state.conn.close(); } catch {}
     try { state.call && state.call.close(); } catch {}
     try { state.peer && state.peer.destroy(); } catch {}
