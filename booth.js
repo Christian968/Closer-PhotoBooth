@@ -264,19 +264,38 @@
     navigator.mediaDevices.addEventListener("devicechange", () => { if (state.stream) refreshCameras(); });
   }
 
-  async function switchCamera() {
+  // The button only opens a list. Nothing changes until you pick a camera yourself, so a nearby
+  // iPhone (Continuity Camera on a Mac) is never switched to by accident.
+  async function toggleCameraMenu() {
+    const menu = $("cam-menu");
+    if (!menu.hidden) { menu.hidden = true; return; }
+    if (state.running || !state.stream) return;
+    let cams = [];
+    try { cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput"); } catch {}
+    const cur = state.stream.getVideoTracks()[0].getSettings().deviceId;
+    menu.replaceChildren();
+    cams.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "seg";
+      const phone = /iphone|ipad|continuity/i.test(c.label || "");
+      b.textContent = (c.label || "Camera " + (i + 1)) + (phone ? " (nearby phone)" : "");
+      b.setAttribute("aria-pressed", c.deviceId === cur);
+      b.addEventListener("click", () => { menu.hidden = true; if (c.deviceId !== cur) switchTo(c.deviceId); });
+      menu.appendChild(b);
+    });
+    menu.hidden = false;
+  }
+
+  async function switchTo(deviceId) {
     if (state.running || !state.stream) return;
     const btn = $("switch-cam"), status = $("booth-status");
     btn.disabled = true;
+    const cur = state.stream.getVideoTracks()[0].getSettings().deviceId;
     try {
-      const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
-      if (cams.length < 2) return;
-      const cur = state.stream.getVideoTracks()[0].getSettings().deviceId;
-      const next = cams[(Math.max(0, cams.findIndex((c) => c.deviceId === cur)) + 1) % cams.length];
-      state.stream.getTracks().forEach((t) => t.stop()); // many phones cannot open two cameras at once
+      state.stream.getTracks().forEach((t) => t.stop()); // many devices cannot open two cameras at once
       let ns;
       try {
-        ns = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(next.deviceId), audio: false });
+        ns = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(deviceId), audio: false });
       } catch {
         ns = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(cur), audio: false });
         status.textContent = "Could not switch to that camera.";
@@ -291,7 +310,7 @@
       status.textContent = "Could not switch camera: " + (e && e.message ? e.message : e);
     } finally { btn.disabled = false; }
   }
-  $("switch-cam").addEventListener("click", switchCamera);
+  $("switch-cam").addEventListener("click", toggleCameraMenu);
 
   function enterBooth() {
     show("booth");

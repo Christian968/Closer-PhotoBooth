@@ -433,3 +433,6 @@ body[data-booth-theme="nineties"] .shoot-options { border-top: 3px solid var(--i
 .quality { display: inline-block; width: 8px; height: 8px; margin-left: .3rem; border-radius: 50%; vertical-align: middle; background: #3ac569; }
 .quality[data-q="fair"] { background: #f0b429; }
 .quality[data-q="poor"] { background: #e5484d; }
+
+.cam-menu { flex-direction: column; align-items: stretch; max-width: 360px; margin: .75rem auto 0; }
+.cam-menu .seg { text-align: left; border-radius: var(--radius); }
