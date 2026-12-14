@@ -450,3 +450,6 @@ body[data-booth-theme="nineties"] .shoot-options { border-top: 3px solid var(--i
 .pose-tools { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pose-tools .btn.small { margin-top: 0; cursor: pointer; }
 .pose-tools[hidden], .pose-row[hidden] { display: none; }
+
+.pose-style { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); }
+.pose-style select { padding: .2rem .5rem; min-height: 0; }

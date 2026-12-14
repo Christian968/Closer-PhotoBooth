@@ -186,7 +186,7 @@
   };
   const poseIdsFor = (live) => Object.keys(POSES).filter((k) => (live ? POSES[k].both : POSES[k].solo));
 
-  function poseSvg(id, live) {
+  function poseSvg(id, live, cat) {
     const P = POSES[id]; if (!P) return "";
     const xs = live ? (P.close ? [46, 74] : [40, 80]) : [60];
     let s = '<svg viewBox="0 0 120 90" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -197,7 +197,14 @@
       const lean = (P.lean || 0) * dir;
       const hx = x + lean;
       s += `<circle cx="${hx}" cy="24" r="9"/>`;
-      if (P.mouth === "o") s += `<circle cx="${hx}" cy="28" r="2" stroke-width="2"/>`;
+      if (cat) { // cat ears, whiskers, nose and a tail
+        s += `<path d="M${hx - 8} 19 L${hx - 8} 9 L${hx - 1} 15 M${hx + 8} 19 L${hx + 8} 9 L${hx + 1} 15" stroke-width="2.5"/>`;
+        s += `<path d="M${hx - 10} 25 l-9 -2 M${hx - 10} 28 l-9 2 M${hx + 10} 25 l9 -2 M${hx + 10} 28 l9 2" stroke-width="1.6"/>`;
+        s += `<path d="M${hx - 2} 25 L${hx + 2} 25 L${hx} 27.500Z" fill="currentColor" stroke-width="1"/>`;
+        s += `<path d="M${x - dir * 2} 62 Q${x - dir * 24} 66 ${x - dir * 20} 48" stroke-width="3.5"/>`;
+      }
+      if (cat) s += `<path d="M${hx - 3} 29 Q${hx - 1.500} 31 ${hx} 29 Q${hx + 1.500} 31 ${hx + 3} 29" stroke-width="1.5"/>`;
+      else if (P.mouth === "o") s += `<circle cx="${hx}" cy="28" r="2" stroke-width="2"/>`;
       else if (P.mouth === "flat") s += `<path d="M${hx - 3} 28 L${hx + 3} 28" stroke-width="2"/>`;
       else s += `<path d="M${hx - 4} 27 Q${hx} 31 ${hx + 4} 27" stroke-width="2"/>`;
       s += `<path d="M${x} 33 L${x} 64 M${x - 13} 42 L${x + 13} 42"/>`;
@@ -226,11 +233,12 @@
     const card = $("pose-card");
     if (!item) { $("prompt").textContent = ""; card.hidden = true; return; }
     if (item.img) { card.innerHTML = ""; const im = new Image(); im.src = item.img; im.alt = "Pose to copy"; card.appendChild(im); $("prompt").textContent = "Copy this pose"; }
-    else { card.innerHTML = poseSvg(item.id, live); $("prompt").textContent = (POSES[item.id] || {}).t || ""; }
+    else { card.innerHTML = poseSvg(item.id, live, item.cat); $("prompt").textContent = (POSES[item.id] || {}).t || ""; }
     card.hidden = false;
   };
 
   // choose or randomize the poses before shooting
+  state.poseStyle = "cats"; // two cartoon cats by default; People is one tap away
   function ensurePoses() {
     const live = getRadio("mode") === "live", n = parseInt($("shots").value, 10), ok = poseIdsFor(live);
     if (!state.poseIds || state.poseIds.length < n || state.poseIds.some((id) => !ok.includes(id))) state.poseIds = pickPoses(Math.max(n, 4), live);
@@ -246,7 +254,7 @@
       b.type = "button"; b.className = "pose-mini";
       b.title = state.refImg ? "Using your own meme" : (POSES[state.poseIds[i]] || {}).t + " (tap to change)";
       if (state.refImg) { const im = new Image(); im.src = state.refImg; im.alt = ""; b.appendChild(im); }
-      else b.innerHTML = poseSvg(state.poseIds[i], live);
+      else b.innerHTML = poseSvg(state.poseIds[i], live, state.poseStyle === "cats");
       b.addEventListener("click", () => {
         if (state.refImg) return;
         const ids = poseIdsFor(live), at = ids.indexOf(state.poseIds[i]);
@@ -256,6 +264,7 @@
     }
   }
   $("prompts").addEventListener("change", renderPoseRow);
+  $("pose-style").addEventListener("change", (e) => { state.poseStyle = e.target.value; renderPoseRow(); });
   $("shots").addEventListener("change", renderPoseRow);
   $("pose-shuffle").addEventListener("click", () => { state.poseIds = pickPoses(4, getRadio("mode") === "live"); renderPoseRow(); });
   $("ref-file").addEventListener("change", (e) => {
@@ -285,7 +294,7 @@
       label: true,
       layout: START.layout,
       colors: {},
-      prompts: $("prompts").checked ? (state.poseIds || []).slice(0, parseInt($("shots").value, 10)).map((id) => ({ id })) : null,
+      prompts: $("prompts").checked ? (state.poseIds || []).slice(0, parseInt($("shots").value, 10)).map((id) => ({ id, cat: state.poseStyle === "cats" })) : null,
       ref: $("prompts").checked && state.refImg ? state.refImg : null,
     };
   }
@@ -732,7 +741,7 @@
     const filter = (state.run && state.run.filter) || state.cfg.filter;
     if (state.run && state.run.prompts) {
       const ids = poseIdsFor(state.mode === "live");
-      showPrompt(state.run.ref ? { img: state.run.ref } : { id: ids[Math.floor(Math.random() * ids.length)] }, state.mode === "live");
+      showPrompt(state.run.ref ? { img: state.run.ref } : { id: ids[Math.floor(Math.random() * ids.length)], cat: !!(state.run.prompts[0] && state.run.prompts[0].cat) }, state.mode === "live");
     }
     ringStart(timerSecs());
     for (let n = timerSecs(); n >= 1; n--) { $("countdown").textContent = n; await sleep(900); }
