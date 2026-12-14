@@ -113,6 +113,7 @@
           <span class="tag">You</span>
           <span id="rec" class="rec" role="img" aria-label="Recording" hidden></span>
           <div id="countdown" class="countdown" aria-live="assertive"></div>
+          <div id="pose-card" class="pose-card" hidden></div>
           <div id="prompt" class="prompt" aria-live="polite"></div>
           <div id="flash" class="flash"></div>
         </div>
@@ -142,8 +143,16 @@
             <option value="warm">Warm</option><option value="vintage">Vintage</option>
           </select>
         </label>
-        <label class="check wide"><input type="checkbox" id="prompts" checked> Pose prompts
-          <small>A fun idea appears on screen before each photo.</small></label>
+        <div class="pose-block">
+          <label class="check"><input type="checkbox" id="prompts" checked> Pose cards
+            <small>A pose to copy appears before each photo. Tap a card to change it, or shuffle.</small></label>
+          <div id="pose-row" class="pose-row"></div>
+          <div id="pose-tools" class="pose-tools">
+            <button id="pose-shuffle" class="btn small" type="button">Shuffle</button>
+            <label class="btn small file-btn">Use my own meme<input id="ref-file" type="file" accept="image/*" hidden></label>
+            <button id="ref-clear" class="btn small" type="button" hidden>Remove meme</button>
+          </div>
+        </div>
         <label class="check wide"><input type="checkbox" id="record" checked> Record a video of the session
           <small>Saved on this device only. In live mode it includes the other person's video as seen on your screen.</small></label>
       </div>

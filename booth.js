@@ -172,18 +172,105 @@
   // the look is chosen after the photos are taken; these are just the starting values
   const START = { design: "minimal", caption: "Closer Booth", layout: "strip" };
 
-  // silly pose ideas shown during each countdown (the person who starts the round picks them for both)
-  const PROMPTS = ["Smile like it's the first photo", "Pretend you're very surprised", "Make a heart with your hands", "Give your silliest face",
-    "Blow a kiss to the camera", "Strike a serious pose", "Hold up a peace sign", "Laugh like you heard the best joke",
-    "Whisper a secret to the camera", "Do your best model pose", "Look away like someone called you", "Squish your cheeks"];
-  const LIVE_PROMPTS = ["Look at each other and smile", "Lean in for a cheek kiss", "Make a heart together", "High five the screen",
-    "Pretend to hug", "Copy each other's face", "Show a thumbs up together", "Point at each other"];
-  function pickPrompts(n, live) {
-    const pool = (live ? PROMPTS.concat(LIVE_PROMPTS, LIVE_PROMPTS) : PROMPTS).slice();
+  // ---------- pose cards: simple drawings of a pose to copy (our own art, not copyrighted memes) ----------
+  // inner = the arm toward your partner, outer = the arm away. Points are offsets from that shoulder; x grows toward the partner (inner) or away (outer).
+  const POSES = {
+    peace:    { t: "Peace signs",           both: 1, solo: 1, outer: [[8, -6], [10, -22]], v: "outer", inner: [[2, 10], [2, 20]] },
+    surprise: { t: "Look very surprised",   both: 1, solo: 1, outer: [[3, -2], [-2, -12]], inner: [[-3, -2], [2, -12]], mouth: "o" },
+    blow:     { t: "Blow a kiss",           both: 1, solo: 1, outer: [[2, 10], [2, 20]], inner: [[0, -4], [-6, -14]], hearts: "mouth" },
+    heart:    { t: "Make a heart together", both: 1, solo: 0, outer: [[2, 10], [2, 20]], inner: [[4, -8], [8, -18]], heart: "mid" },
+    five:     { t: "High five the screen",  both: 1, solo: 0, outer: [[2, 10], [2, 20]], inner: [[4, -8], [8, -18]], burst: "mid" },
+    hug:      { t: "Big hug",               both: 1, solo: 0, close: 1, outer: [[2, 10], [2, 20]], inner: [[10, 2], [20, 8]] },
+    kiss:     { t: "Cheek kiss",            both: 1, solo: 0, close: 1, lean: 2.5, outer: [[2, 10], [2, 20]], inner: [[2, 10], [2, 20]], heart: "top" },
+    back:     { t: "Arms crossed, tough",   both: 1, solo: 1, outer: [[-6, 10], [8, 12]], inner: [[-6, 10], [8, 12]], mouth: "flat" },
+  };
+  const poseIdsFor = (live) => Object.keys(POSES).filter((k) => (live ? POSES[k].both : POSES[k].solo));
+
+  function poseSvg(id, live) {
+    const P = POSES[id]; if (!P) return "";
+    const xs = live ? (P.close ? [46, 74] : [40, 80]) : [60];
+    let s = '<svg viewBox="0 0 120 90" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    s += '<rect x="3" y="3" width="114" height="84" rx="8" stroke-width="2" opacity=".35"/>';
+    const poly = (pts) => "M" + pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+    xs.forEach((x, i) => {
+      const dir = xs.length === 1 ? 1 : (i === 0 ? 1 : -1);            // +1 = partner is to the right
+      const lean = (P.lean || 0) * dir;
+      const hx = x + lean;
+      s += `<circle cx="${hx}" cy="24" r="9"/>`;
+      if (P.mouth === "o") s += `<circle cx="${hx}" cy="28" r="2" stroke-width="2"/>`;
+      else if (P.mouth === "flat") s += `<path d="M${hx - 3} 28 L${hx + 3} 28" stroke-width="2"/>`;
+      else s += `<path d="M${hx - 4} 27 Q${hx} 31 ${hx + 4} 27" stroke-width="2"/>`;
+      s += `<path d="M${x} 33 L${x} 64 M${x - 13} 42 L${x + 13} 42"/>`;
+      const arm = (sx, pts, d) => { const a = [[sx, 42]].concat(pts.map((p) => [sx + p[0] * d, 42 + p[1]])); s += `<path d="${poly(a)}"/>`; return a[a.length - 1]; };
+      const inSx = x + dir * 13, outSx = x - dir * 13;
+      const outEnd = arm(outSx, P.outer, -dir);
+      arm(inSx, P.inner, dir);
+      if (P.v === "outer") s += `<path d="M${outEnd[0]} ${outEnd[1]} l-4 -9 M${outEnd[0]} ${outEnd[1]} l4 -9" stroke-width="2.5"/>`;
+    });
+    const mid = xs.length === 2 ? (xs[0] + xs[1]) / 2 : 60;
+    const heart = (cx, cy, r) => `<path d="M${cx} ${cy + r} C${cx - r * 2} ${cy - r * .2} ${cx - r * .8} ${cy - r * 1.6} ${cx} ${cy - r * .5} C${cx + r * .8} ${cy - r * 1.6} ${cx + r * 2} ${cy - r * .2} ${cx} ${cy + r}Z" fill="currentColor" stroke="none"/>`;
+    if (P.heart === "mid") s += heart(mid, 28, 6);
+    if (P.heart === "top") s += heart(mid, 12, 5);
+    if (P.hearts === "mouth") s += heart(xs[0] + 18, 16, 4);
+    if (P.burst === "mid") s += `<path d="M${mid} 12 l0 -6 M${mid - 8} 16 l-5 -4 M${mid + 8} 16 l5 -4" stroke-width="2.5"/>`;
+    return s + "</svg>";
+  }
+
+  // one card per photo; the person who starts the round picks them for both. Shown in the corner of the camera.
+  function pickPoses(n, live) {
+    const pool = poseIdsFor(live).slice();
     for (let i = pool.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [pool[i], pool[k]] = [pool[k], pool[i]]; }
     return Array.from({ length: n }, (_, i) => pool[i % pool.length]);
   }
-  const showPrompt = (t) => { $("prompt").textContent = t || ""; };
+  const showPrompt = (item, live) => {
+    const card = $("pose-card");
+    if (!item) { $("prompt").textContent = ""; card.hidden = true; return; }
+    if (item.img) { card.innerHTML = ""; const im = new Image(); im.src = item.img; im.alt = "Pose to copy"; card.appendChild(im); $("prompt").textContent = "Copy this pose"; }
+    else { card.innerHTML = poseSvg(item.id, live); $("prompt").textContent = (POSES[item.id] || {}).t || ""; }
+    card.hidden = false;
+  };
+
+  // choose or randomize the poses before shooting
+  function ensurePoses() {
+    const live = getRadio("mode") === "live", n = parseInt($("shots").value, 10), ok = poseIdsFor(live);
+    if (!state.poseIds || state.poseIds.length < n || state.poseIds.some((id) => !ok.includes(id))) state.poseIds = pickPoses(Math.max(n, 4), live);
+  }
+  function renderPoseRow() {
+    const row = $("pose-row"), live = getRadio("mode") === "live", n = parseInt($("shots").value, 10);
+    $("pose-tools").hidden = row.hidden = !$("prompts").checked;
+    row.replaceChildren();
+    if (!$("prompts").checked) return;
+    ensurePoses();
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pose-mini";
+      b.title = state.refImg ? "Using your own meme" : (POSES[state.poseIds[i]] || {}).t + " (tap to change)";
+      if (state.refImg) { const im = new Image(); im.src = state.refImg; im.alt = ""; b.appendChild(im); }
+      else b.innerHTML = poseSvg(state.poseIds[i], live);
+      b.addEventListener("click", () => {
+        if (state.refImg) return;
+        const ids = poseIdsFor(live), at = ids.indexOf(state.poseIds[i]);
+        state.poseIds[i] = ids[(at + 1) % ids.length]; renderPoseRow();
+      });
+      row.appendChild(b);
+    }
+  }
+  $("prompts").addEventListener("change", renderPoseRow);
+  $("shots").addEventListener("change", renderPoseRow);
+  $("pose-shuffle").addEventListener("click", () => { state.poseIds = pickPoses(4, getRadio("mode") === "live"); renderPoseRow(); });
+  $("ref-file").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const im = new Image(), url = URL.createObjectURL(f);
+    im.onload = () => {
+      const s = Math.min(1, 320 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      state.refImg = c.toDataURL("image/jpeg", 0.7); URL.revokeObjectURL(url);
+      $("ref-clear").hidden = false; renderPoseRow();
+    };
+    im.src = url; e.target.value = "";
+  });
+  $("ref-clear").addEventListener("click", () => { state.refImg = null; $("ref-clear").hidden = true; renderPoseRow(); });
 
   function readCfg() {
     return {
@@ -198,7 +285,8 @@
       label: true,
       layout: START.layout,
       colors: {},
-      prompts: $("prompts").checked ? pickPrompts(parseInt($("shots").value, 10), getRadio("mode") === "live") : null,
+      prompts: $("prompts").checked ? (state.poseIds || []).slice(0, parseInt($("shots").value, 10)).map((id) => ({ id })) : null,
+      ref: $("prompts").checked && state.refImg ? state.refImg : null,
     };
   }
 
@@ -324,6 +412,7 @@
       : "Press Take photos when you're ready.";
     const rt = state.retake;
     state.ready = false; // a new round always starts with a fresh ready check
+    renderPoseRow();
     $("shoot").textContent = rt == null ? (live ? "I'm ready" : "Take photos") : `Retake photo ${rt + 1}`;
     $("retake-cancel").hidden = rt == null;
     $("shoot-options").hidden = rt != null; // options only apply to a full round
@@ -641,12 +730,15 @@
   async function runRetake(i) {
     state.running = true; $("shoot").disabled = true; $("retake-cancel").disabled = true;
     const filter = (state.run && state.run.filter) || state.cfg.filter;
-    if (state.run && state.run.prompts) showPrompt(PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
+    if (state.run && state.run.prompts) {
+      const ids = poseIdsFor(state.mode === "live");
+      showPrompt(state.run.ref ? { img: state.run.ref } : { id: ids[Math.floor(Math.random() * ids.length)] }, state.mode === "live");
+    }
     ringStart(timerSecs());
     for (let n = timerSecs(); n >= 1; n--) { $("countdown").textContent = n; await sleep(900); }
     ringStop();
     $("countdown").textContent = "";
-    showPrompt("");
+    showPrompt(null);
     const data = capture(filter);
     flash();
     state.mine[i] = data;
@@ -686,12 +778,12 @@
     applyPreviewFilter(run.filter);
     for (let i = 0; i < run.shots; i++) {
       $("booth-status").textContent = `Photo ${i + 1} of ${run.shots}`;
-      showPrompt(run.prompts && run.prompts[i]);
+      showPrompt(run.ref ? { img: run.ref } : run.prompts && run.prompts[i], state.mode === "live");
       ringStart((run && run.timer) || 3);
       for (let n = ((run && run.timer) || 3); n >= 1; n--) { $("countdown").textContent = n; await sleep(900); }
       ringStop();
       $("countdown").textContent = "";
-      showPrompt("");
+      showPrompt(null);
       const data = capture(run.filter);
       flash();
       state.mine[i] = data;
